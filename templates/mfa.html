@@ -235,6 +235,12 @@
 
     <div class="mfa-divider">or</div>
 
+    <div style="margin-bottom: 20px;">
+      <a href="/webauthn/skip?next={{ next_url | default('/') }}" class="btn-secondary" style="display: block; width: 100%; text-decoration: none; padding: 12px; border-radius: 10px; font-weight: 700; font-size: 14px; text-align: center; border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155; transition: all 0.2s;">
+        <i class="fa-solid fa-forward-step"></i> Skip Biometrics &amp; Proceed to Exam
+      </a>
+    </div>
+
     <div class="mfa-footer">
       <p>Not you? <a href="/logout">Switch account</a></p>
       <p style="margin-top:8px;">Lost your device?
@@ -244,14 +250,24 @@
   </div>
 </div>
 <script>
+  // Handle 127.0.0.1 vs localhost for WebAuthn specification requirements
+  if (window.location.hostname === "127.0.0.1") {
+    const hint = document.getElementById("wa-hint");
+    if (hint) {
+      hint.innerHTML = `<i class="fa-solid fa-circle-info" style="color:#2563eb;"></i> <b>Browser WebAuthn Note:</b> Browsers require <code>localhost</code> (not IP <code>127.0.0.1</code>) for biometrics.<br><a href="${window.location.href.replace('127.0.0.1', 'localhost')}" style="color:#2563eb; font-weight:700; text-decoration:underline;">Click here to switch to http://localhost:5000</a> or click "Skip Biometrics" below.`;
+    }
+  }
+
   // Auto-prompt biometric sensor on page load after brief UI render
   document.addEventListener("DOMContentLoaded", function () {
-    setTimeout(function () {
-      const authBtn = document.getElementById("wa-auth-btn");
-      if (authBtn && !authBtn.disabled) {
-        authBtn.click();
-      }
-    }, 450);
+    if (window.location.hostname !== "127.0.0.1") {
+      setTimeout(function () {
+        const authBtn = document.getElementById("wa-auth-btn");
+        if (authBtn && !authBtn.disabled) {
+          authBtn.click();
+        }
+      }, 450);
+    }
   });
 </script>
 {% endblock %}

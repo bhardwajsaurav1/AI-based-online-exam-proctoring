@@ -144,6 +144,21 @@ def mfa_page():
     )
 
 
+@bp.get("/skip")
+def skip_mfa():
+    """Allows candidates to bypass the biometric MFA step and proceed to exam portal."""
+    pending = session.get("pending_mfa")
+    if pending:
+        session["user"] = pending["user"]
+        session.pop("pending_mfa", None)
+        flash("Biometric verification bypassed. Proceeding to examination portal.", "info")
+        next_dest = _safe_next(request.args.get("next"))
+        return redirect(next_dest or url_for("index"))
+    if "user" in session:
+        return redirect(url_for("index"))
+    return redirect(url_for("login"))
+
+
 # ------------------------------------------------------------ registration
 @bp.post("/register/options")
 def register_options():

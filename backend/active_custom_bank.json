@@ -1,0 +1,532 @@
+{
+  "is_active": true,
+  "source_filename": "AI Proctoring System Test Bank and Evaluation Benchmark.pdf",
+  "total_mcqs": 20,
+  "total_subjective": 6,
+  "mcq_questions": [
+    {
+      "id": "custom_q_1",
+      "category": "Examiner Custom",
+      "question": "How many bits are commonly grouped together to form a single standard byte in modern computing architectures?",
+      "options": [
+        {
+          "key": "A",
+          "text": "4 bits"
+        },
+        {
+          "key": "B",
+          "text": "8 bits"
+        },
+        {
+          "key": "C",
+          "text": "16 bits"
+        },
+        {
+          "key": "D",
+          "text": "32 bits"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_2",
+      "category": "Examiner Custom",
+      "question": "Which CPU scheduling algorithm assigns the processor to the ready process with the smallest next CPU burst duration?",
+      "options": [
+        {
+          "key": "A",
+          "text": "First-Come, First-Served (FCFS)"
+        },
+        {
+          "key": "B",
+          "text": "Round Robin (RR)"
+        },
+        {
+          "key": "C",
+          "text": "Shortest-Job-First (SJF)"
+        },
+        {
+          "key": "D",
+          "text": "Multilevel Feedback Queue"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_3",
+      "category": "Examiner Custom",
+      "question": "Which of the following is NOT one of the four Coffman necessary conditions required for a deadlock to occur in an operating system?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Mutual Exclusion"
+        },
+        {
+          "key": "B",
+          "text": "Hold and Wait"
+        },
+        {
+          "key": "C",
+          "text": "Preemptive Resource Scheduling"
+        },
+        {
+          "key": "D",
+          "text": "Circular Wait"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_4",
+      "category": "Examiner Custom",
+      "question": "What is the worst-case time complexity of searching for a target key in a height- balanced Binary Search Tree (such as an AVL tree) containing n nodes?",
+      "options": [
+        {
+          "key": "A",
+          "text": "O(1)"
+        },
+        {
+          "key": "B",
+          "text": "O(log n)"
+        },
+        {
+          "key": "C",
+          "text": "O(n)"
+        },
+        {
+          "key": "D",
+          "text": "O(n log n)"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_5",
+      "category": "Examiner Custom",
+      "question": "Which linear data structure is standardly used to manage frontier vertices during Breadth-First Search (BFS) traversal of an unweighted graph?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Last-In, First-Out Stack"
+        },
+        {
+          "key": "B",
+          "text": "First-In, First-Out Queue"
+        },
+        {
+          "key": "C",
+          "text": "Binary Min-Heap"
+        },
+        {
+          "key": "D",
+          "text": "Disjoint-Set Union"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_6",
+      "category": "Examiner Custom",
+      "question": "At which layer of the OSI reference model does the Internet Protocol (IP) operate to perform logical addressing and packet routing across networks?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Data Link Layer (Layer 2)"
+        },
+        {
+          "key": "B",
+          "text": "Network Layer (Layer 3)"
+        },
+        {
+          "key": "C",
+          "text": "Transport Layer (Layer 4)"
+        },
+        {
+          "key": "D",
+          "text": "Session Layer (Layer 5)"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_7",
+      "category": "Examiner Custom",
+      "question": "Which transport-layer protocol provides connection-oriented, reliable, and ordered byte-stream delivery using a three-way handshake?",
+      "options": [
+        {
+          "key": "A",
+          "text": "User Datagram Protocol (UDP)"
+        },
+        {
+          "key": "B",
+          "text": "Internet Control Message Protocol (ICMP)"
+        },
+        {
+          "key": "C",
+          "text": "Transmission Control Protocol (TCP)"
+        },
+        {
+          "key": "D",
+          "text": "Address Resolution Protocol (ARP)"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_8",
+      "category": "Examiner Custom",
+      "question": "Which relational database normal form specifically eliminates transitive functional dependencies of non-prime attributes on a candidate key?",
+      "options": [
+        {
+          "key": "A",
+          "text": "First Normal Form (1NF)"
+        },
+        {
+          "key": "B",
+          "text": "Second Normal Form (2NF)"
+        },
+        {
+          "key": "C",
+          "text": "Third Normal Form (3NF)"
+        },
+        {
+          "key": "D",
+          "text": "Domain-Key Normal Form (DKNF)"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_9",
+      "category": "Examiner Custom",
+      "question": "In relational database transaction management, what does the letter \"I\" in the ACID acronym represent?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Integrity"
+        },
+        {
+          "key": "B",
+          "text": "Isolation"
+        },
+        {
+          "key": "C",
+          "text": "Indexing"
+        },
+        {
+          "key": "D",
+          "text": "Immutability"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_10",
+      "category": "Examiner Custom",
+      "question": "In the WebAuthn / FIDO2 biometric authentication standard, which artifact is stored on the backend server to verify signed login challenges?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Raw biometric fingerprint image"
+        },
+        {
+          "key": "B",
+          "text": "Plaintext user password"
+        },
+        {
+          "key": "C",
+          "text": "Asymmetric cryptographic public key"
+        },
+        {
+          "key": "D",
+          "text": "Symmetric master encryption key"
+        }
+      ],
+      "correct": "D"
+    },
+    {
+      "id": "custom_q_11",
+      "category": "Examiner Custom",
+      "question": "Which statistical learning phenomenon occurs when a model captures random noise in the training set and consequently generalizes poorly to unseen test data?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Underfitting"
+        },
+        {
+          "key": "B",
+          "text": "Overfitting"
+        },
+        {
+          "key": "C",
+          "text": "Feature Normalization"
+        },
+        {
+          "key": "D",
+          "text": "Dimensionality Reduction"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_12",
+      "category": "Examiner Custom",
+      "question": "Which binary classification metric is computed as the harmonic mean of Precision and Recall?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Classification Accuracy"
+        },
+        {
+          "key": "B",
+          "text": "True Negative Rate"
+        },
+        {
+          "key": "C",
+          "text": "F1-Score"
+        },
+        {
+          "key": "D",
+          "text": "Mean Squared Error"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_13",
+      "category": "Examiner Custom",
+      "question": "Which neural network activation function is defined as f(x) = max(0, x) and is widely adopted in deep architectures to reduce vanishing gradients?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Logistic Sigmoid"
+        },
+        {
+          "key": "B",
+          "text": "Hyperbolic Tangent (tanh)"
+        },
+        {
+          "key": "C",
+          "text": "Rectified Linear Unit (ReLU)"
+        },
+        {
+          "key": "D",
+          "text": "Softmax"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_14",
+      "category": "Examiner Custom",
+      "question": "In real-time facial landmark tracking, what event does a rapid, transient drop in the Eye Aspect Ratio (EAR) indicate?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Horizontal head yaw rotation"
+        },
+        {
+          "key": "B",
+          "text": "A natural eye blink"
+        },
+        {
+          "key": "C",
+          "text": "Sustained mouth opening during speech"
+        },
+        {
+          "key": "D",
+          "text": "Ambient illumination fluctuation"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_15",
+      "category": "Examiner Custom",
+      "question": "What core architectural property distinguishes YOLO (You Only Look Once) from two-stage object detectors such as Faster R-CNN?",
+      "options": [
+        {
+          "key": "A",
+          "text": "It relies exclusively on handcrafted Haar features"
+        },
+        {
+          "key": "B",
+          "text": "It predicts bounding boxes and class probabilities simultaneously in a single forward pass"
+        },
+        {
+          "key": "C",
+          "text": "It requires stereoscopic depth sensors"
+        },
+        {
+          "key": "D",
+          "text": "It operates without supervised bounding-box annotations"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_16",
+      "category": "Examiner Custom",
+      "question": "In modern Natural Language Processing, which mechanism enables Transformer networks to weigh relationships across all tokens in a sequence in parallel?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Backpropagation Through Time"
+        },
+        {
+          "key": "B",
+          "text": "Self-Attention"
+        },
+        {
+          "key": "C",
+          "text": "Bag-of-Words Counting"
+        },
+        {
+          "key": "D",
+          "text": "Laplace N-gram Smoothing"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_17",
+      "category": "Examiner Custom",
+      "question": "Which HTTP response status code indicates that a request succeeded and resulted in a new resource being created on the server?",
+      "options": [
+        {
+          "key": "A",
+          "text": "200 OK"
+        },
+        {
+          "key": "B",
+          "text": "201 Created"
+        },
+        {
+          "key": "C",
+          "text": "401 Unauthorized"
+        },
+        {
+          "key": "D",
+          "text": "503 Service Unavailable"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_18",
+      "category": "Examiner Custom",
+      "question": "What is the primary architectural benefit of demand-paged virtual memory in modern operating systems?",
+      "options": [
+        {
+          "key": "A",
+          "text": "It eliminates secondary disk storage entirely"
+        },
+        {
+          "key": "B",
+          "text": "It allows a process's physical memory frames to be non-contiguous and exceed physical RAM capacity"
+        },
+        {
+          "key": "C",
+          "text": "It bypasses hardware address translation"
+        },
+        {
+          "key": "D",
+          "text": "It restricts all processes to single-threaded execution"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_19",
+      "category": "Examiner Custom",
+      "question": "Which computer vision formulation estimates the 3D orientation (rotation and translation) of a calibrated camera from known 3D model points and their 2D image projections?",
+      "options": [
+        {
+          "key": "A",
+          "text": "K-Means Clustering"
+        },
+        {
+          "key": "B",
+          "text": "Perspective-n-Point (PnP)"
+        },
+        {
+          "key": "C",
+          "text": "Principal Component Analysis (PCA)"
+        },
+        {
+          "key": "D",
+          "text": "Canny Edge Detection"
+        }
+      ],
+      "correct": "A"
+    },
+    {
+      "id": "custom_q_20",
+      "category": "Examiner Custom",
+      "question": "Which comparison-based sorting algorithm achieves an average-case time complexity of O(n log n) while partitioning elements in-place without auxiliary merge arrays?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Merge Sort"
+        },
+        {
+          "key": "B",
+          "text": "Bubble Sort"
+        },
+        {
+          "key": "C",
+          "text": "Quicksort"
+        },
+        {
+          "key": "D",
+          "text": "Radix Sort"
+        }
+      ],
+      "correct": "A"
+    }
+  ],
+  "subjective_questions": [
+    {
+      "id": "custom_sq_1",
+      "category": "Examiner Custom",
+      "question": "ASSESSMENT & AUTOMATED GRADING BENCHMARK PAPER",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    },
+    {
+      "id": "custom_sq_2",
+      "category": "Examiner Custom",
+      "question": "Multimodal Artificial Intelligence & Sensor Fusion",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    },
+    {
+      "id": "custom_sq_3",
+      "category": "Examiner Custom",
+      "question": "Deadlocks in Concurrent Operating Systems",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    },
+    {
+      "id": "custom_sq_4",
+      "category": "Examiner Custom",
+      "question": "Symmetric vs. Asymmetric Cryptography in Modern Authentication",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    },
+    {
+      "id": "custom_sq_5",
+      "category": "Examiner Custom",
+      "question": "The Bias-Variance Tradeoff in Supervised Machine Learning",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    },
+    {
+      "id": "custom_sq_6",
+      "category": "Examiner Custom",
+      "question": "Transport Layer Protocols: TCP vs. UDP",
+      "rubric": "Evaluate technical understanding and clarity.",
+      "max_marks": 5.0
+    }
+  ]
+}

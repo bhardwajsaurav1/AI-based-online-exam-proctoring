@@ -437,12 +437,70 @@ def _generate_from_local_bank(num_questions=3):
     return shuffled_questions, answer_key
 
 
-def generate_random_exam(num_mcq=3, num_subjective=1, topic="Computer Science, Operating Systems, AI, and Software Engineering"):
+def generate_random_exam(num_mcq=None, num_subjective=None, topic="Computer Science, Operating Systems, AI, and Software Engineering"):
     """
     Primary Question Generation Dispatcher:
     Returns (mcq_questions, mcq_answer_key, subjective_questions).
+    Checks for Examiner Custom Question Bank first; falls back to Gemini -> Open-Source API -> Local Bank.
+    When a custom examiner bank is active, all uploaded MCQs and Subjective questions are delivered in full.
     """
-    # 1. Generate MCQs (Gemini -> Open-Source API -> Local Bank)
+    # 0. Check for Examiner Custom Question Bank
+    try:
+        from .custom_question_parser import load_custom_bank
+        custom_bank = load_custom_bank()
+        if custom_bank.get("is_active") and custom_bank.get("mcq_questions"):
+            custom_mcqs = custom_bank["mcq_questions"]
+            # If num_mcq is explicitly set and smaller than total, sample; otherwise deliver entire bank in order
+            if num_mcq is not None and num_mcq < len(custom_mcqs):
+                chosen_mcqs = random.sample(custom_mcqs, num_mcq)
+            else:
+                chosen_mcqs = list(custom_mcqs)
+            
+            answer_key = {}
+            for q in chosen_mcqs:
+                answer_key[q["id"]] = q.get("correct", "A")
+
+            custom_sub = custom_bank.get("subjective_questions", [])
+            if num_subjective is not None and num_subjective < len(custom_sub):
+                chosen_sub = random.sample(custom_sub, num_subjective)
+            else:
+                chosen_sub = list(custom_sub)
+            
+            print(f"[OK] Serving full Examiner Custom Bank: {len(chosen_mcqs)} MCQs & {len(chosen_sub)} Subjective questions from '{custom_bank.get('source_filename', 'custom')}'.")
+            return chosen_mcqs, answer_key, chosen_sub
+    except Exception as e:
+        print(f"[WARN] Error loading custom question bank: {e}, falling back to dynamic bank.")
+
+    # 1. Defaults for built-in bank if None
+    target_mcq = num_mcq if num_mcq is not None else 3
+    target_sub = num_subjective if num_subjective is not None else 1
+
+    # Generate MCQs (Gemini -> Open-Source API -> Local Bank)
+    mcq_result = _generate_from_gemini(target_mcq, topic)
+    if mcq_result is None:
+        mcq_result = _generate_from_open_source_api(target_mcq)
+    if mcq_result is None:
+        mcq_result = _generate_from_local_bank(target_mcq)
+
+    mcq_questions, mcq_answer_key = mcq_result
+
+    # 2. Generate Subjective Writing Questions (Gemini -> Local Bank)
+    subjective_questions = None
+    if target_sub > 0:
+        subjective_questions = _generate_subjective_from_gemini(target_sub, topic)
+        if not subjective_questions:
+            selected_sub = random.sample(SUBJECTIVE_QUESTION_BANK, min(target_sub, len(SUBJECTIVE_QUESTION_BANK)))
+            subjective_questions = []
+            for idx, sq in enumerate(selected_sub, 1):
+                subjective_questions.append({
+                    "id": f"sq{idx}",
+                    "category": sq["category"],
+                    "question": sq["question"],
+                    "rubric": sq["rubric"],
+                    "max_marks": sq.get("max_marks", 5.0)
+                })
+
+    return mcq_questions, mcq_answer_key, subjective_questions or []
     mcq_result = _generate_from_gemini(num_mcq, topic)
     if mcq_result is None:
         mcq_result = _generate_from_open_source_api(num_mcq)

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fig 6.4 - Multimodal Anomaly Detection & Alert Trigger</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; font-size: 13px; line-height: 1.5; }
+  .navbar { background: #1e293b; border-bottom: 1px solid #334155; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .brand-logo { font-size: 16px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; align-items: center; }
+  .user-badge { background: #334155; color: #38bdf8; padding: 4px 10px; border-radius: 9999px; font-weight: 600; font-size: 11px; }
+
+  .exam-layout { display: grid; grid-template-columns: 1fr 390px; gap: 16px; padding: 16px 24px; max-width: 1400px; margin: 0 auto; position: relative; }
+  
+  /* Left Column */
+  .exam-panel { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 20px; position: relative; }
+  .exam-header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 14px; margin-bottom: 16px; }
+  .exam-header-bar h2 { font-size: 16px; color: #f8fafc; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .header-status-group { display: flex; gap: 12px; }
+  .warn-meter-box, .timer-box { background: #0f172a; border: 1px solid #ef4444; border-radius: 8px; padding: 6px 12px; text-align: center; }
+  .meter-label, .timer-label { font-size: 9.5px; text-transform: uppercase; color: #94a3b8; display: block; font-weight: 600; }
+  .meter-digits { font-size: 14px; font-weight: 800; color: #ef4444; }
+  .timer-digits { font-size: 14px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+
+  /* Toast Notification Alert */
+  .toast-alert { background: #7f1d1d; border: 1px solid #ef4444; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 12px; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); }
+  .toast-icon { font-size: 20px; color: #f87171; animation: pulse 1.5s infinite; }
+  .toast-content h4 { font-size: 12.5px; color: #fef2f2; font-weight: 700; }
+  .toast-content p { font-size: 11px; color: #fecaca; margin-top: 2px; }
+
+  .question-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-bottom: 12px; opacity: 0.9; }
+  .q-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 10.5px; }
+  .q-title { font-size: 12.5px; font-weight: 600; color: #f1f5f9; margin-bottom: 10px; }
+  .q-options { display: flex; flex-direction: column; gap: 6px; }
+  .q-option { display: flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; color: #cbd5e1; }
+  .q-option.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); color: #f8fafc; }
+
+  /* Right Column: Proctor Panel with Warning Border */
+  .proctor-panel { display: flex; flex-direction: column; gap: 14px; }
+  .video-container { background: #000; border-radius: 12px; border: 2px solid #ef4444; overflow: hidden; position: relative; height: 260px; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+  .video-header { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; z-index: 10; }
+  .live-tag { background: rgba(220, 38, 38, 0.95); color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px; }
+  .alert-pulse-tag { background: #ef4444; color: #fff; font-size: 9.5px; font-weight: 800; padding: 2px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px; }
+  
+  /* HUD Alert Banner across top of video */
+  .hud-alert-banner { position: absolute; top: 38px; left: 0; right: 0; background: rgba(239, 68, 68, 0.95); color: #fff; padding: 6px 12px; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 15; letter-spacing: 0.3px; text-transform: uppercase; }
+
+  .video-canvas { width: 100%; height: 100%; background: #182234; }
+
+  .telemetry-card { background: #1e293b; border-radius: 12px; border: 1px solid #ef4444; padding: 14px; box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); }
+  .telemetry-card h3 { font-size: 12px; color: #f87171; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #334155; font-size: 11px; }
+  .metric-label { color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+  .badge-status { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  .badge-danger { background: rgba(239, 68, 68, 0.25); color: #f87171; border: 1px solid #ef4444; }
+
+  .warn-counter-box { background: rgba(239, 68, 68, 0.15); border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #ef4444; margin-top: 8px; }
+  .warn-title { font-size: 11px; color: #fca5a5; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .warn-val { font-size: 15px; font-weight: 800; color: #ef4444; }
+
+  .beep-indicator { background: #450a0a; border: 1px solid #dc2626; border-radius: 6px; padding: 6px 10px; margin-top: 8px; font-size: 10px; color: #fca5a5; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <a href="#" class="brand-logo"><i class="fa-solid fa-shield-halved"></i> AI Proctor</a>
+  <div class="nav-links">
+    <a href="#" style="color: #38bdf8;"><i class="fa-solid fa-pen-to-square"></i> Exam Portal</a>
+    <span class="user-badge"><i class="fa-solid fa-user"></i> student1</span>
+  </div>
+</header>
+
+<div class="exam-layout">
+  <!-- Left Column: Questions with Warning Toast -->
+  <div class="exam-panel">
+    <div class="exam-header-bar">
+      <div>
+        <h2><i class="fa-solid fa-graduation-cap"></i> Midterm Assessment: Computer Systems & AI</h2>
+        <p class="exam-meta"><i class="fa-solid fa-user"></i> Candidate: <b>student1</b> | Session ID: #EXAM-9824</p>
+      </div>
+      <div class="header-status-group">
+        <div class="warn-meter-box">
+          <span class="meter-label"><i class="fa-solid fa-triangle-exclamation"></i> Warning Alert</span>
+          <span class="meter-digits">2 / 5</span>
+        </div>
+        <div class="timer-box">
+          <span class="timer-label"><i class="fa-solid fa-clock"></i> Time Left</span>
+          <span class="timer-digits">21:14</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Violation Alert Toast -->
+    <div class="toast-alert">
+      <i class="fa-solid fa-triangle-exclamation toast-icon"></i>
+      <div class="toast-content">
+        <h4>PROCTORING VIOLATION RECORDED [Warning 2 of 5]</h4>
+        <p>Prohibited electronic device (cell phone, 91.4%) detected in video frame along with sustained off-screen eye gaze. Remove all unauthorized materials immediately.</p>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-header">
+        <span style="color:#38bdf8; font-weight:600;"><i class="fa-solid fa-tag"></i> Computer Vision</span>
+        <span style="color:#fbbf24; font-weight:600;"><i class="fa-solid fa-star"></i> 1 Mark</span>
+      </div>
+      <div class="q-title"><b>Q1.</b> What is the primary role of Non-Maximum Suppression (NMS) in the YOLO object detection pipeline?</div>
+      <div class="q-options">
+        <label class="q-option selected"><span><b>B)</b> To eliminate redundant overlapping bounding boxes based on Intersection-over-Union (IoU)</span></label>
+      </div>
+    </div>
+
+    <div class="question-card" style="border-left: 3px solid #ef4444;">
+      <div class="q-header">
+        <span style="color:#c084fc; font-weight:600;"><i class="fa-solid fa-brain"></i> System Architecture</span>
+        <span style="color:#ec4899; font-weight:600;"><i class="fa-solid fa-award"></i> 5 Marks</span>
+      </div>
+      <div class="q-title"><b>Q2.</b> Explain how decentralized on-device biometric authentication (WebAuthn/FIDO2) protects student privacy...</div>
+      <div style="background:#1e293b; padding:8px; border-radius:4px; font-size:11px; color:#94a3b8;">
+        Centralized biometric architectures store raw templates on institutional servers, creating severe single-point-of-failure vulnerabilities for data breaches...
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Proctor Panel in Violation State -->
+  <div class="proctor-panel">
+    <div class="video-container">
+      <div class="video-header">
+        <span class="live-tag"><i class="fa-solid fa-circle"></i> AI PROCTOR LIVE</span>
+        <span class="alert-pulse-tag"><i class="fa-solid fa-bell"></i> VIOLATION DETECTED</span>
+      </div>
+
+      <!-- Real-time HUD banner -->
+      <div class="hud-alert-banner">
+        <i class="fa-solid fa-triangle-exclamation"></i> Alert: Phone Detected (91.4%) &amp; Off-Gaze
+      </div>
+
+      <!-- Canvas SVG with Anomaly Annotations -->
+      <svg class="video-canvas" viewBox="0 0 380 250">
+        <rect width="100%" height="100%" fill="#182234" />
+        
+        <!-- Candidate Silhouette turned left -->
+        <ellipse cx="160" cy="135" rx="58" ry="72" fill="#334155" stroke="#ef4444" stroke-width="2" />
+        <!-- Pupils looking left -->
+        <circle cx="140" cy="120" r="3" fill="#ef4444" />
+        <circle cx="175" cy="120" r="3" fill="#ef4444" />
+        
+        <!-- Face Bounding Box (Red Alert) -->
+        <rect x="95" y="55" width="130" height="165" fill="none" stroke="#ef4444" stroke-width="2" rx="4" />
+        <rect x="95" y="34" width="130" height="20" fill="#ef4444" rx="3" />
+        <text x="160" y="48" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle" font-family="sans-serif">Yaw: -28.4° (Looking Left)</text>
+        
+        <!-- Prohibited Object: Mobile Phone in Hand -->
+        <rect x="250" y="140" width="60" height="90" fill="none" stroke="#ef4444" stroke-width="2.5" rx="6" />
+        <!-- Phone screen graphic -->
+        <rect x="254" y="144" width="52" height="82" fill="#1e1e1e" rx="4" />
+        <rect x="268" y="148" width="24" height="3" fill="#666" rx="1.5" />
+        
+        <!-- YOLO Detection Label Badge -->
+        <rect x="240" y="118" width="115" height="20" fill="#dc2626" rx="3" />
+        <text x="297" y="132" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle" font-family="sans-serif">cell phone: 0.91</text>
+
+        <!-- Sclera Gaze vector -->
+        <rect x="10" y="222" width="145" height="18" fill="rgba(239,68,68,0.9)" rx="4" />
+        <text x="15" y="235" fill="#fff" font-size="8" font-family="monospace" font-weight="bold">GAZE: LOOKING LEFT (3.12)</text>
+      </svg>
+    </div>
+
+    <!-- Telemetry Card with Violations -->
+    <div class="telemetry-card">
+      <h3><i class="fa-solid fa-triangle-exclamation"></i> Real-Time AI Proctor Diagnostics</h3>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-user"></i> Face Presence:</span>
+        <span class="badge-status badge-ok">Centered (1 Face)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-arrows-up-down-left-right"></i> Head Orientation:</span>
+        <span class="badge-status badge-danger">Turned Left (-28.4°)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-eye"></i> Eye Gaze:</span>
+        <span class="badge-status badge-danger">Looking Left (3.12)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-comment-dots"></i> Mouth Activity:</span>
+        <span class="badge-status badge-ok">Closed &amp; Normal</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-window-restore"></i> Window Focus:</span>
+        <span class="badge-status badge-ok">Active Tab</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-mobile-screen-button"></i> Prohibited Items:</span>
+        <span class="badge-status badge-danger">Cell Phone (91.4%)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-microphone-lines"></i> Acoustic Noise:</span>
+        <span class="badge-status badge-ok">Normal (14%)</span>
+      </div>
+
+      <div class="warn-counter-box">
+        <span class="warn-title"><i class="fa-solid fa-triangle-exclamation"></i> Warning Counter</span>
+        <span class="warn-val">2 / 5 (Active Alert)</span>
+      </div>
+
+      <div class="beep-indicator">
+        <i class="fa-solid fa-volume-high" style="color:#ef4444;"></i>
+        <span><b>Auditory Warning Active:</b> 2800 Hz Alert Tone Triggered</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

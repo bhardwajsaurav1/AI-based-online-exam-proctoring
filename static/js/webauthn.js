@@ -53,8 +53,12 @@
       return "Cancelled or timed out. Please try again.";
     if (err.name === "InvalidStateError")
       return "This device is already enrolled. Try a different device.";
-    if (err.name === "SecurityError")
+    if (err.name === "SecurityError") {
+      if (window.location.hostname === "127.0.0.1") {
+        return "WebAuthn requires 'localhost:5000' (not IP 127.0.0.1). Open via http://localhost:5000 or click 'Skip Biometrics' below.";
+      }
       return "Biometrics require HTTPS (or localhost).";
+    }
     if (err.name === "NotSupportedError")
       return "This authenticator type is not supported by your browser/OS.";
     if (err.name === "AbortError")

@@ -1,4 +1,4 @@
-﻿"""
+"""
 Core AI & Computer Vision Proctoring Modules.
 Author: Sole Contributor / Creator
 """
@@ -10,6 +10,7 @@ from .mouth_tracker import MouthTracker
 from .object_detector import ObjectDetector
 from .audio_monitor import AudioMonitor
 from .proctor_engine import ProctorEngine
+from .window_monitor import AIOrchestrator, get_foreground_window_title, analyze_window
 
 __all__ = [
     "FaceDetector",
@@ -19,5 +20,8 @@ __all__ = [
     "MouthTracker",
     "ObjectDetector",
     "AudioMonitor",
-    "ProctorEngine"
+    "ProctorEngine",
+    "AIOrchestrator",
+    "get_foreground_window_title",
+    "analyze_window"
 ]

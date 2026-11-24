@@ -171,8 +171,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // 4. "Make Test Disappear" and Disqualify
-    async function terminateAndDisqualify(finalReason) {
+    // 4. "Make Test Disappear" and Disqualify (with AI Ban Orchestrator Support)
+    async function terminateAndDisqualify(finalReason, isFatalAI = false) {
         if (isDisqualified) return;
         isDisqualified = true;
 
@@ -182,8 +182,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (examPanel) examPanel.style.display = "none";
         if (examMainContainer) examMainContainer.style.display = "none";
 
-        // Show full-screen disqualification overlay
+        // Show full-screen disqualification overlay with custom reason
         if (disqualifiedOverlay) {
+            const descElem = disqualifiedOverlay.querySelector(".disqualified-desc");
+            const leadElem = disqualifiedOverlay.querySelector(".disqualified-lead");
+            if (isFatalAI) {
+                if (leadElem) {
+                    leadElem.textContent = "INSTANT BAN: Prohibited AI Tool Detected";
+                    leadElem.style.color = "#dc2626";
+                }
+                if (descElem) {
+                    descElem.innerHTML = `<b style="color:#ef4444; font-size:1.05rem;">ZERO-TOLERANCE ACADEMIC DISHONESTY VIOLATION</b><br>${finalReason}<br><br><span style="color:#64748b;">Examination locked immediately. Academic score is voided (0.0).</span>`;
+                }
+            } else if (descElem) {
+                descElem.textContent = finalReason;
+            }
             disqualifiedOverlay.classList.remove("hidden");
         }
 
@@ -192,7 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const res = await fetch("/disqualify_exam", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ reason: finalReason })
+                body: JSON.stringify({ reason: finalReason, is_fatal: isFatalAI })
             });
             const data = await res.json();
             setTimeout(() => {
@@ -205,23 +218,52 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    // 5. Tab Switch & Window Focus Monitor
+    // 5. Tab Switch & Active Window Focus Monitor with AI Ban Orchestrator
     let tabSwitchDebounce = false;
 
-    function handleTabSwitch(evtName) {
+    async function handleTabSwitch(evtName) {
         if (isDisqualified || isCalibrating || tabSwitchDebounce) return;
         tabSwitchDebounce = true;
-        setTimeout(() => { tabSwitchDebounce = false; }, 2000);
+        setTimeout(() => { tabSwitchDebounce = false; }, 1500);
 
         if (teleFocus) {
             teleFocus.textContent = "Unfocused / Left Tab";
             teleFocus.className = "badge-status badge-warn";
         }
 
-        triggerViolation("Tab Switch or Window Blur Detected", evtName);
+        try {
+            // Query backend Active Window Monitor & AI Orchestrator
+            const resp = await fetch("/api/check_active_window", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ event: evtName })
+            });
+            const data = await resp.json();
 
-        if (!isDisqualified && tabSwitchModal) {
-            tabSwitchModal.classList.remove("hidden");
+            // Check if Orchestrator enforced an immediate fatal ban
+            if (data.is_fatal) {
+                const fatalMsg = `Candidate accessed unauthorized AI tool ('${data.detected_tool || 'Prohibited AI'}') in active window: '${data.active_window}'. Rest of examination is permanently terminated.`;
+                terminateAndDisqualify(fatalMsg, true);
+                return;
+            }
+
+            // Normal tab switch warning
+            const landedTitle = data.active_window || "External Window";
+            triggerViolation(`Tab Switch (Landed on '${landedTitle}')`, evtName);
+
+            if (!isDisqualified && tabSwitchModal) {
+                const subElem = tabSwitchModal.querySelector(".modal-sub");
+                if (subElem) {
+                    subElem.innerHTML = `You navigated away from the exam to: <b style="color:#ef4444;">"${landedTitle}"</b>.<br>Navigating away from the testing interface is strictly forbidden and logged into the forensic audit.`;
+                }
+                tabSwitchModal.classList.remove("hidden");
+            }
+        } catch (err) {
+            console.warn("Active window check failed:", err);
+            triggerViolation("Tab Switch or Window Blur Detected", evtName);
+            if (!isDisqualified && tabSwitchModal) {
+                tabSwitchModal.classList.remove("hidden");
+            }
         }
     }
 

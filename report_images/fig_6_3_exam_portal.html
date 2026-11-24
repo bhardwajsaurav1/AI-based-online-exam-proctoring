@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fig 6.3 - Live Proctored Exam Portal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #0f172a; color: #f8fafc; font-size: 13px; line-height: 1.5; }
+  .navbar { background: #1e293b; border-bottom: 1px solid #334155; padding: 10px 24px; display: flex; justify-content: space-between; align-items: center; }
+  .brand-logo { font-size: 16px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 8px; text-decoration: none; }
+  .nav-links { display: flex; gap: 16px; align-items: center; }
+  .nav-links a { color: #94a3b8; text-decoration: none; font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .user-badge { background: #334155; color: #38bdf8; padding: 4px 10px; border-radius: 9999px; font-weight: 600; font-size: 11px; display: flex; align-items: center; gap: 6px; }
+  .btn-logout { background: #dc2626; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 11px; text-decoration: none; }
+
+  .exam-layout { display: grid; grid-template-columns: 1fr 390px; gap: 16px; padding: 16px 24px; max-width: 1400px; margin: 0 auto; }
+  
+  /* Left Column */
+  .exam-panel { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 20px; }
+  .exam-header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 14px; margin-bottom: 16px; }
+  .exam-header-bar h2 { font-size: 16px; color: #f8fafc; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .exam-meta { color: #94a3b8; font-size: 11.5px; margin-top: 2px; }
+  .header-status-group { display: flex; gap: 12px; }
+  .warn-meter-box, .timer-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px; text-align: center; }
+  .meter-label, .timer-label { font-size: 9.5px; text-transform: uppercase; color: #94a3b8; display: block; font-weight: 600; }
+  .meter-digits { font-size: 14px; font-weight: 800; color: #10b981; }
+  .timer-digits { font-size: 14px; font-weight: 800; color: #38bdf8; font-family: monospace; }
+
+  .section-title-badge { display: inline-flex; align-items: center; gap: 6px; background: #2563eb; color: #fff; font-size: 11.5px; font-weight: 700; padding: 4px 12px; border-radius: 6px; margin-bottom: 4px; }
+  .badge-ai-section { background: #7c3aed; }
+  .section-instruction { color: #94a3b8; font-size: 11px; margin-bottom: 12px; }
+
+  .question-card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  .q-header { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 10.5px; }
+  .q-category-tag { background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .q-marks-tag { background: #1e293b; color: #fbbf24; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .q-marks-high { color: #ec4899; }
+  .q-title { font-size: 12.5px; font-weight: 600; color: #f1f5f9; margin-bottom: 10px; }
+  .q-options { display: flex; flex-direction: column; gap: 6px; }
+  .q-option { display: flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; color: #cbd5e1; }
+  .q-option.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); color: #f8fafc; }
+  .q-option input { accent-color: #38bdf8; }
+
+  .subjective-textarea { width: 100%; background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #f8fafc; padding: 10px; font-size: 11.5px; line-height: 1.5; resize: none; font-family: inherit; }
+  .textarea-footer { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10.5px; color: #94a3b8; }
+  .ai-eval-note { color: #a78bfa; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+
+  .btn-submit { background: #10b981; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; float: right; margin-top: 10px; }
+
+  /* Right Column: Proctor Panel */
+  .proctor-panel { display: flex; flex-direction: column; gap: 14px; }
+  .video-container { background: #000; border-radius: 12px; border: 2px solid #334155; overflow: hidden; position: relative; height: 260px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .video-header { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; justify-content: space-between; z-index: 10; }
+  .live-tag { background: rgba(220, 38, 38, 0.85); color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px; }
+  .live-dot { width: 6px; height: 6px; background: #fff; border-radius: 50%; }
+  .ai-tag { background: rgba(16, 185, 129, 0.85); color: #fff; font-size: 9.5px; font-weight: 700; padding: 2px 8px; border-radius: 4px; display: flex; align-items: center; gap: 5px; }
+  
+  /* Canvas Face Simulation */
+  .video-canvas { width: 100%; height: 100%; background: #111827; }
+
+  .telemetry-card { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 14px; }
+  .telemetry-card h3 { font-size: 12px; color: #38bdf8; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #334155; font-size: 11px; }
+  .metric-row:last-of-type { border-bottom: none; }
+  .metric-label { color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+  .badge-status { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+  .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+  .audio-bar-wrap { width: 100%; height: 5px; background: #334155; border-radius: 3px; margin: 4px 0 10px 0; overflow: hidden; }
+  .audio-bar { width: 12%; height: 100%; background: #10b981; }
+
+  .warn-counter-box { background: #0f172a; border-radius: 8px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155; margin-top: 8px; }
+  .warn-title { font-size: 11px; color: #94a3b8; display: flex; align-items: center; gap: 6px; }
+  .warn-val { font-size: 14px; font-weight: 800; color: #10b981; }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <a href="#" class="brand-logo"><i class="fa-solid fa-shield-halved"></i> AI Proctor</a>
+  <div class="nav-links">
+    <a href="#"><i class="fa-solid fa-house"></i> Home</a>
+    <a href="#" style="color: #38bdf8;"><i class="fa-solid fa-pen-to-square"></i> Exam Portal</a>
+    <a href="#"><i class="fa-solid fa-fingerprint"></i> Security</a>
+    <span class="user-badge"><i class="fa-solid fa-user"></i> student1</span>
+    <span class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</span>
+  </div>
+</header>
+
+<div class="exam-layout">
+  <!-- Left Column: Exam Questions -->
+  <div class="exam-panel">
+    <div class="exam-header-bar">
+      <div>
+        <h2><i class="fa-solid fa-graduation-cap"></i> Midterm Assessment: Computer Systems & AI</h2>
+        <p class="exam-meta"><i class="fa-solid fa-user"></i> Candidate: <b>student1 (Navneet Guglani)</b> | Dynamic Set: Gemini 2.5 Flash</p>
+      </div>
+      <div class="header-status-group">
+        <div class="warn-meter-box">
+          <span class="meter-label"><i class="fa-solid fa-triangle-exclamation"></i> Warnings</span>
+          <span class="meter-digits">0 / 5</span>
+        </div>
+        <div class="timer-box">
+          <span class="timer-label"><i class="fa-solid fa-clock"></i> Time Left</span>
+          <span class="timer-digits">26:42</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section A: MCQs -->
+    <div class="section-title-badge"><i class="fa-solid fa-list-check"></i> Section A: Multiple-Choice Questions (3.0 Marks)</div>
+    <p class="section-instruction">Select the single best answer for each question.</p>
+
+    <div class="question-card">
+      <div class="q-header">
+        <span class="q-category-tag"><i class="fa-solid fa-tag"></i> Computer Vision</span>
+        <span class="q-marks-tag"><i class="fa-solid fa-star"></i> 1 Mark</span>
+      </div>
+      <div class="q-title"><b>Q1.</b> What is the primary role of Non-Maximum Suppression (NMS) in the YOLO object detection pipeline?</div>
+      <div class="q-options">
+        <label class="q-option"><input type="radio" name="q1"> <span><b>A)</b> To increase the total number of candidate bounding boxes</span></label>
+        <label class="q-option selected"><input type="radio" name="q1" checked> <span><b>B)</b> To eliminate redundant overlapping bounding boxes based on Intersection-over-Union (IoU)</span></label>
+        <label class="q-option"><input type="radio" name="q1"> <span><b>C)</b> To predict 68 canonical facial landmark coordinates</span></label>
+        <label class="q-option"><input type="radio" name="q1"> <span><b>D)</b> To compute 3D head yaw and pitch angles</span></label>
+      </div>
+    </div>
+
+    <div class="question-card">
+      <div class="q-header">
+        <span class="q-category-tag"><i class="fa-solid fa-tag"></i> Biometric Security</span>
+        <span class="q-marks-tag"><i class="fa-solid fa-star"></i> 1 Mark</span>
+      </div>
+      <div class="q-title"><b>Q2.</b> In the WebAuthn / FIDO2 authentication standard, what is transmitted across the network to verify candidate identity?</div>
+      <div class="q-options">
+        <label class="q-option"><input type="radio" name="q2"> <span><b>A)</b> Raw fingerprint minutiae or facial landmark image templates</span></label>
+        <label class="q-option selected"><input type="radio" name="q2" checked> <span><b>B)</b> A cryptographically signed challenge assertion generated by the hardware enclave</span></label>
+        <label class="q-option"><input type="radio" name="q2"> <span><b>C)</b> The candidate's private key stored on the server</span></label>
+        <label class="q-option"><input type="radio" name="q2"> <span><b>D)</b> Plaintext password hashes stored in browser local storage</span></label>
+      </div>
+    </div>
+
+    <!-- Section B: Subjective -->
+    <div class="section-title-badge badge-ai-section" style="margin-top: 10px;"><i class="fa-solid fa-pen-nib"></i> Section B: Technical Writing & Analysis (5.0 Marks)</div>
+    <p class="section-instruction">Answer will be evaluated by Google Gemini 2.5 Flash for technical correctness and conceptual depth.</p>
+
+    <div class="question-card" style="border-left: 3px solid #8b5cf6;">
+      <div class="q-header">
+        <span class="q-category-tag" style="background:#2e1065; color:#c084fc;"><i class="fa-solid fa-brain"></i> System Architecture</span>
+        <span class="q-marks-tag q-marks-high"><i class="fa-solid fa-award"></i> 5 Marks</span>
+      </div>
+      <div class="q-title"><b>Q3.</b> Explain how decentralized on-device biometric authentication (WebAuthn/FIDO2) protects student privacy compared to traditional centralized biometric repositories in remote exam invigilation.</div>
+      <textarea class="subjective-textarea" rows="4">Centralized biometric architectures store raw templates (face embeddings or fingerprint minutiae) on institutional servers, creating severe single-point-of-failure vulnerabilities for data breaches. In contrast, WebAuthn/FIDO2 uses asymmetric cryptography with hardware enclaves (TPM / Apple Secure Enclave / Android StrongBox). Biometric verification occurs strictly on-device; the server receives only a signed cryptographic challenge. This guarantees zero biometric leakage even if server databases are compromised.</textarea>
+      <div class="textarea-footer">
+        <span><i class="fa-solid fa-font"></i> 68 words written</span>
+        <span class="ai-eval-note"><i class="fa-solid fa-robot"></i> Automated Gemini Rubric Grading</span>
+      </div>
+    </div>
+
+    <button class="btn-submit"><i class="fa-solid fa-cloud-arrow-up"></i> Submit Final Assessment</button>
+  </div>
+
+  <!-- Right Column: Live Proctor Panel -->
+  <div class="proctor-panel">
+    <div class="video-container">
+      <div class="video-header">
+        <span class="live-tag"><span class="live-dot"></span> AI PROCTOR LIVE</span>
+        <span class="ai-tag"><i class="fa-solid fa-brain"></i> Neural Vision 60 FPS</span>
+      </div>
+
+      <!-- Canvas HUD Overlay -->
+      <svg class="video-canvas" viewBox="0 0 380 250">
+        <!-- Background subtle camera noise -->
+        <rect width="100%" height="100%" fill="#182234" />
+        
+        <!-- Candidate Silhouette / Head Representation -->
+        <ellipse cx="190" cy="130" rx="60" ry="75" fill="#334155" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4,2" />
+        <!-- Face mesh points -->
+        <circle cx="170" cy="115" r="3" fill="#38bdf8" />
+        <circle cx="210" cy="115" r="3" fill="#38bdf8" />
+        <circle cx="190" cy="135" r="2.5" fill="#10b981" />
+        <path d="M 175 160 Q 190 170 205 160" stroke="#10b981" stroke-width="2" fill="none" />
+        <line x1="160" y1="110" x2="180" y2="108" stroke="#38bdf8" stroke-width="2" />
+        <line x1="200" y1="108" x2="220" y2="110" stroke="#38bdf8" stroke-width="2" />
+        <!-- Bounding Box -->
+        <rect x="115" y="45" width="150" height="175" fill="none" stroke="#10b981" stroke-width="2" rx="6" />
+        <!-- HUD Overlay Badges on Video -->
+        <rect x="115" y="24" width="150" height="20" fill="#10b981" rx="4" />
+        <text x="190" y="38" fill="#fff" font-size="9" font-weight="bold" text-anchor="middle" font-family="sans-serif">Candidate: student1 (0.98)</text>
+        
+        <rect x="10" y="222" width="120" height="18" fill="rgba(15,23,42,0.8)" rx="4" />
+        <text x="15" y="235" fill="#38bdf8" font-size="8.5" font-family="monospace">Yaw: +1.2° Pitch: -0.8°</text>
+
+        <rect x="250" y="222" width="120" height="18" fill="rgba(15,23,42,0.8)" rx="4" />
+        <text x="255" y="235" fill="#10b981" font-size="8.5" font-family="monospace">Gaze: CENTER (1.04)</text>
+      </svg>
+    </div>
+
+    <!-- Telemetry Card -->
+    <div class="telemetry-card">
+      <h3><i class="fa-solid fa-chart-line"></i> Real-Time AI Proctor Diagnostics</h3>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-user"></i> Face Presence:</span>
+        <span class="badge-status badge-ok">Centered &amp; Verified (1 Face)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-arrows-up-down-left-right"></i> Head Orientation:</span>
+        <span class="badge-status badge-ok">Forward (Yaw: +1.2°)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-eye"></i> Eye Gaze:</span>
+        <span class="badge-status badge-ok">Center (Sclera: 1.04)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-comment-dots"></i> Mouth Activity:</span>
+        <span class="badge-status badge-ok">Closed &amp; Normal (MAR: 0.12)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-window-restore"></i> Window Focus:</span>
+        <span class="badge-status badge-ok">Active Tab (Fullscreen 100%)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-mobile-screen-button"></i> Prohibited Items:</span>
+        <span class="badge-status badge-ok">Clean (No Items Detected)</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-label"><i class="fa-solid fa-microphone-lines"></i> Acoustic Noise:</span>
+        <span class="badge-status badge-ok">Quiet (12% Volume)</span>
+      </div>
+      <div class="audio-bar-wrap">
+        <div class="audio-bar"></div>
+      </div>
+
+      <div class="warn-counter-box">
+        <span class="warn-title"><i class="fa-solid fa-bell"></i> Warning Counter</span>
+        <span class="warn-val">0 / 5</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

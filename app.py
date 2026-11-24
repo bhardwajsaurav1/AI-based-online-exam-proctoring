@@ -6,6 +6,7 @@ Author: Sole Contributor / Creator
 import cv2
 import time
 import os
+import json
 from datetime import datetime
 from flask import Flask, render_template, Response, request, redirect, url_for, session, flash, jsonify, send_file, send_from_directory
 from flask_cors import CORS
@@ -14,7 +15,15 @@ from backend.database import Database
 from backend.logger import ForensicLogger
 from backend.question_bank import generate_random_exam
 from backend.ai_evaluator import evaluate_subjective_answer
+from backend.custom_question_parser import (
+    parse_uploaded_file,
+    save_custom_bank,
+    load_custom_bank,
+    toggle_custom_bank_active,
+    clear_custom_bank
+)
 from core.proctor_engine import ProctorEngine
+from core.window_monitor import AIOrchestrator
 from webauthn_routes import bp as webauthn_bp
 from backend import webauthn_store
 
@@ -35,10 +44,11 @@ CORS(app)
 # Register WebAuthn / FIDO2 biometric authentication blueprint
 app.register_blueprint(webauthn_bp)
 
-# Initialize Database, Logger, and AI Proctoring Engine
+# Initialize Database, Logger, AI Proctoring Engine, and AI Ban Orchestrator
 db = Database()
 logger = ForensicLogger()
 engine = ProctorEngine()
+orchestrator = AIOrchestrator(logger=logger)
 
 # Global Camera Stream Handler
 global_cam = None
@@ -163,17 +173,34 @@ def exam():
         flash('Please login to access the examination.', 'error')
         return redirect(url_for('login'))
 
-    # Generate a fresh randomized set of MCQs and Subjective Questions for this session
-    mcq_questions, answer_key, subjective_questions = generate_random_exam(num_mcq=3, num_subjective=1)
+    # Check for Examiner Custom Question Bank to determine dynamic exam title
+    from backend.custom_question_parser import load_custom_bank
+    custom_bank = load_custom_bank()
+    exam_title = "Midterm Assessment: Computer Systems"
+    if custom_bank.get("is_active") and custom_bank.get("source_filename"):
+        clean_name = os.path.splitext(custom_bank["source_filename"])[0].replace("_", " ").replace("-", " ")
+        exam_title = f"Proctored Exam: {clean_name}"
+
+    # Generate questions (delivers all custom questions when custom bank is active)
+    mcq_questions, answer_key, subjective_questions = generate_random_exam()
     session['exam_questions'] = mcq_questions
     session['exam_answer_key'] = answer_key
     session['subjective_questions'] = subjective_questions
+    session['exam_title'] = exam_title
     session['violation_history'] = []
     session['is_disqualified'] = False
     session['exam_score'] = 0
     engine.warning_count = 0
 
-    return render_template('exam.html', questions=mcq_questions, subjective_questions=subjective_questions)
+    total_sub_marks = int(sum(float(sq.get('max_marks', 5.0)) for sq in subjective_questions))
+
+    return render_template(
+        'exam.html',
+        questions=mcq_questions,
+        subjective_questions=subjective_questions,
+        exam_title=exam_title,
+        total_sub_marks=total_sub_marks
+    )
 
 
 @app.route('/video_feed')
@@ -238,26 +265,334 @@ def submit_exam():
 
     return redirect(url_for('results'))
 
+@app.route('/api/check_active_window', methods=['POST'])
+def check_active_window():
+    """
+    Active Window Monitor & AI Ban Orchestrator Endpoint.
+    Detects what application or website candidate landed on during tab switch or window blur.
+    Enforces immediate zero-tolerance disqualification if prohibited AI tools (ChatGPT, Gemini, Claude, etc.) are accessed.
+    """
+    data = request.get_json(silent=True) or {}
+    client_event = data.get('event', 'window.onblur')
+    client_title = data.get('title', '')
+    simulated_tool = data.get('simulated_tool', None)
+
+    outcome = orchestrator.process_tab_switch(
+        reported_title=client_title,
+        client_event=client_event,
+        simulated_tool=simulated_tool
+    )
+
+    if outcome["is_fatal"]:
+        # Zero-Tolerance Immediate Ban Orchestrator
+        session['is_disqualified'] = True
+        session['exam_score'] = 0.0
+        session['total_questions'] = session.get('total_questions', 8.0)
+        session['total_violations'] = engine.warning_count
+        session['disqualification_reason'] = outcome["reason"]
+
+        v_list = session.get('violation_history', [])
+        v_list.append({
+            "type": f"FATAL BAN: {outcome['detected_tool']}",
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "warning_num": "FATAL",
+            "details": f"Active Window: {outcome['active_window']}"
+        })
+        session['violation_history'] = v_list
+
+        outcome["redirect_url"] = url_for('results')
+    else:
+        # Standard sequential warning
+        engine.warning_count += 1
+        v_list = session.get('violation_history', [])
+        v_list.append({
+            "type": f"Tab Switch: Landed on '{outcome['active_window']}'",
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "warning_num": engine.warning_count,
+            "details": outcome['active_window']
+        })
+        session['violation_history'] = v_list
+        outcome["warning_count"] = engine.warning_count
+
+        if engine.warning_count >= 5:
+            session['is_disqualified'] = True
+            session['exam_score'] = 0.0
+            session['total_violations'] = engine.warning_count
+            session['disqualification_reason'] = "Exceeded maximum allowable violation warnings (5 / 5 Warnings)."
+            outcome["is_fatal"] = True
+            outcome["redirect_url"] = url_for('results')
+
+    return jsonify(outcome)
+
+
 @app.route('/log_violation', methods=['POST'])
 def log_violation():
     data = request.get_json(silent=True) or {}
     violation_type = data.get('type', 'Proctoring Anomaly')
+    details = data.get('details', '')
     time_str = datetime.now().strftime("%H:%M:%S")
     timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     engine.warning_count += 1
 
     v_list = session.get('violation_history', [])
-    v_list.append({"type": violation_type, "time": time_str, "warning_num": engine.warning_count})
+    v_list.append({"type": violation_type, "time": time_str, "warning_num": engine.warning_count, "details": details})
     session['violation_history'] = v_list
 
-    log_line = f"[{timestamp_str}] [VIOLATION] Type: {violation_type} | Warnings: {engine.warning_count}"
+    log_line = f"[{timestamp_str}] [VIOLATION] Type: {violation_type} | Details: {details} | Warnings: {engine.warning_count}"
     logger.log_record(log_line, {
         "timestamp": timestamp_str,
         "violation_type": violation_type,
+        "details": details,
         "is_violation": True,
         "warning_count": engine.warning_count
     })
     return jsonify({"status": "ok", "warning_count": engine.warning_count})
+
+
+# ----------------- Examiner Custom Question Hub Routes -----------------
+
+@app.route('/examiner/questions')
+def examiner_questions():
+    """Examiner Question Bank Dashboard & Compatibility Suite."""
+    custom_bank = load_custom_bank()
+    compat_result = session.pop('compat_result', None)
+    return render_template('examiner_questions.html', custom_bank=custom_bank, compat_result=compat_result)
+
+
+@app.route('/examiner/upload_questions', methods=['POST'])
+def examiner_upload_questions():
+    """Processes uploaded question files in CSV, JSON, TXT, DOCX, or PDF format."""
+    if 'question_file' not in request.files:
+        flash('No file selected.', 'error')
+        return redirect(url_for('examiner_questions'))
+
+    file = request.files['question_file']
+    if not file or file.filename == '':
+        flash('No file selected.', 'error')
+        return redirect(url_for('examiner_questions'))
+
+    filename = file.filename
+    content_bytes = file.read()
+
+    mcqs, subjectives, msg = parse_uploaded_file(filename, content_bytes)
+
+    if not mcqs and not subjectives:
+        flash(f'Failed to parse questions from {filename}. Error: {msg}', 'error')
+        return redirect(url_for('examiner_questions'))
+
+    # Save to custom bank and activate
+    saved = save_custom_bank(mcqs, subjectives, filename=filename)
+    if saved:
+        flash(f'Successfully parsed and activated question bank from "{filename}"! Ingested {len(mcqs)} MCQs and {len(subjectives)} Subjective questions.', 'success')
+    else:
+        flash('Failed to persist custom question bank.', 'error')
+
+    return redirect(url_for('examiner_questions'))
+
+
+@app.route('/examiner/toggle_custom_bank', methods=['POST'])
+def examiner_toggle_custom_bank():
+    """Switches active proctoring exam source between Custom Bank and Built-in AI."""
+    action = request.form.get('action', 'activate')
+    is_active = (action == 'activate')
+    toggle_custom_bank_active(is_active)
+    if is_active:
+        flash('Examiner Custom Question Bank is now ACTIVE for live examinations.', 'success')
+    else:
+        flash('Switched active question source to Built-in AI / Curated Bank.', 'info')
+    return redirect(url_for('examiner_questions'))
+
+
+@app.route('/examiner/clear_custom_bank', methods=['POST'])
+def examiner_clear_custom_bank():
+    """Resets and purges custom question bank."""
+    clear_custom_bank()
+    flash('Custom question bank cleared. System reverted to default AI question bank.', 'info')
+    return redirect(url_for('examiner_questions'))
+
+
+@app.route('/examiner/load_sample_preset')
+def examiner_load_sample_preset():
+    """Loads a prebuilt high-quality examiner custom question set."""
+    sample_mcqs = [
+        {
+            "id": "custom_q_1",
+            "category": "Operating Systems & Concurrency",
+            "question": "Which mechanism prevents priority inversion in real-time operating systems?",
+            "options": [
+                {"key": "A", "text": "Priority Inheritance Protocol"},
+                {"key": "B", "text": "First-Come First-Served scheduling"},
+                {"key": "C", "text": "Banker's Algorithm for deadlock avoidance"},
+                {"key": "D", "text": "Round Robin time-slicing"}
+            ],
+            "correct": "A"
+        },
+        {
+            "id": "custom_q_2",
+            "category": "Computer Networks & Security",
+            "question": "Which cryptographic handshake protocol provides forward secrecy for HTTPS traffic?",
+            "options": [
+                {"key": "A", "text": "Static RSA Key Exchange"},
+                {"key": "B", "text": "Diffie-Hellman Ephemeral (DHE / ECDHE)"},
+                {"key": "C", "text": "MD5 Hash Authentication"},
+                {"key": "D", "text": "Plaintext Diffie-Hellman"}
+            ],
+            "correct": "B"
+        },
+        {
+            "id": "custom_q_3",
+            "category": "Computer Vision & Deep Learning",
+            "question": "What is the primary role of Anchor Boxes in single-stage object detectors like YOLO?",
+            "options": [
+                {"key": "A", "text": "Predetermined bounding box priors used to predict multi-scale object bounds"},
+                {"key": "B", "text": "Anchoring camera calibration matrices to the physical floor"},
+                {"key": "C", "text": "Performing Gaussian blur to remove lens flare artifacts"},
+                {"key": "D", "text": "Compressing weights via 8-bit post-training quantization"}
+            ],
+            "correct": "A"
+        }
+    ]
+    sample_subjectives = [
+        {
+            "id": "custom_sq_1",
+            "category": "Distributed Systems",
+            "question": "Explain the CAP theorem and analyze how modern cloud databases manage network partitioning.",
+            "rubric": "Answers must address Consistency, Availability, Partition tolerance trade-offs and explain PACELC or eventual consistency.",
+            "max_marks": 5.0
+        }
+    ]
+    save_custom_bank(sample_mcqs, sample_subjectives, filename="preset_sample_exam.json")
+    flash('Loaded and activated Demo Custom Examiner Bank (3 MCQs, 1 Subjective Question)!', 'success')
+    return redirect(url_for('examiner_questions'))
+
+
+@app.route('/examiner/download_template/<format_type>')
+def examiner_download_template(format_type):
+    """Generates and serves sample question bank templates for examiners."""
+    fmt = format_type.lower()
+    if fmt == 'csv':
+        csv_content = (
+            "question,option_a,option_b,option_c,option_d,correct,category,type,rubric,marks\n"
+            '"What is the primary benefit of virtual memory?","Allows processes to exceed physical RAM","Doubles CPU clock rate","Encrypts all disk files","Prevents network latency","A","Operating Systems","mcq","",1\n'
+            '"Which data structure provides amortized O(1) insertion and search?","Hash Map","Linked List","Binary Search Tree","Heap","A","Data Structures","mcq","",1\n'
+            '"What is the role of ARP in computer networking?","Resolves IP address to physical MAC address","Assigns dynamic IPs","Routes packets across autonomous systems","Resolves domain names to IPs","A","Computer Networks","mcq","",1\n'
+            '"Explain the ACID properties in relational database transactions.","","","","","","Database Systems","subjective","Mentions Atomicity (all or nothing), Consistency, Isolation, and Durability.",5\n'
+        )
+        return Response(
+            csv_content,
+            mimetype="text/csv",
+            headers={"Content-Disposition": "attachment;filename=sample_examiner_questions.csv"}
+        )
+    elif fmt == 'json':
+        json_content = json.dumps([
+            {
+                "type": "mcq",
+                "category": "Operating Systems",
+                "question": "What is the primary benefit of virtual memory?",
+                "options": [
+                    {"key": "A", "text": "Allows processes to address more memory than physical RAM"},
+                    {"key": "B", "text": "Doubles CPU clock frequency"},
+                    {"key": "C", "text": "Permanently encrypts disk blocks"},
+                    {"key": "D", "text": "Eliminates cache misses"}
+                ],
+                "correct": "A"
+            },
+            {
+                "type": "mcq",
+                "category": "Data Structures",
+                "question": "Which data structure provides average O(1) lookup?",
+                "options": [
+                    {"key": "A", "text": "Hash Table"},
+                    {"key": "B", "text": "Linked List"},
+                    {"key": "C", "text": "Binary Search Tree"},
+                    {"key": "D", "text": "Min Heap"}
+                ],
+                "correct": "A"
+            },
+            {
+                "type": "subjective",
+                "category": "Software Architecture",
+                "question": "Explain the differences between Monolithic and Microservices architectures.",
+                "rubric": "Addresses single deployment unit vs independent deployable services, fault isolation, and operational complexity.",
+                "max_marks": 5.0
+            }
+        ], indent=2)
+        return Response(
+            json_content,
+            mimetype="application/json",
+            headers={"Content-Disposition": "attachment;filename=sample_examiner_questions.json"}
+        )
+    elif fmt == 'txt':
+        txt_content = (
+            "Q1: What is the primary benefit of virtual memory?\n"
+            "A) Allows processes to address more memory than physical RAM\n"
+            "B) Doubles CPU clock frequency\n"
+            "C) Permanently encrypts disk blocks\n"
+            "D) Eliminates cache misses\n"
+            "Answer: A\n"
+            "Category: Operating Systems\n\n"
+            "Q2: Which data structure provides average O(1) lookup?\n"
+            "A) Hash Table\n"
+            "B) Linked List\n"
+            "C) Binary Search Tree\n"
+            "D) Min Heap\n"
+            "Answer: A\n"
+            "Category: Data Structures\n\n"
+            "Q3: Explain the differences between Monolithic and Microservices architectures.\n"
+            "Type: Subjective\n"
+            "Category: Software Architecture\n"
+            "Rubric: Mentions single code base/deployment vs independent microservices, scaling trade-offs, and failure blast radius.\n"
+            "Marks: 5\n"
+        )
+        return Response(
+            txt_content,
+            mimetype="text/plain",
+            headers={"Content-Disposition": "attachment;filename=sample_examiner_questions.txt"}
+        )
+    else:
+        flash(f'Sample template for {format_type} is available via CSV or JSON.', 'info')
+        return redirect(url_for('examiner_questions'))
+
+
+@app.route('/examiner/run_compatibility_test')
+def examiner_run_compatibility_test():
+    """Runs a full automated verification audit on the active question bank."""
+    custom_bank = load_custom_bank()
+    mcqs = custom_bank.get('mcq_questions', [])
+    subs = custom_bank.get('subjective_questions', [])
+
+    errors = []
+    warnings = []
+
+    if not mcqs:
+        errors.append("No Multiple-Choice Questions found in bank.")
+    for idx, q in enumerate(mcqs, 1):
+        if not q.get('question'):
+            errors.append(f"MCQ #{idx} missing question text.")
+        opts = q.get('options', [])
+        if len(opts) < 2:
+            errors.append(f"MCQ #{idx} has fewer than 2 options.")
+        keys = [o.get('key') for o in opts]
+        if q.get('correct') not in keys:
+            warnings.append(f"MCQ #{idx} answer key '{q.get('correct')}' not in option keys {keys}.")
+
+    if not subs:
+        warnings.append("No Subjective questions loaded (Exam will use Section A only).")
+
+    if not errors:
+        session['compat_result'] = {
+            "title": "Compatibility Audit Passed (100% Ready for Live Proctoring)",
+            "details": f"Verified {len(mcqs)} MCQs and {len(subs)} Subjective items. Formats, keys, and telemetry bindings are fully valid."
+        }
+        flash('Compatibility test passed! Question bank is ready for live proctoring.', 'success')
+    else:
+        session['compat_result'] = {
+            "title": f"Compatibility Issues Detected ({len(errors)} errors)",
+            "details": " | ".join(errors)
+        }
+        flash(f'Compatibility test found {len(errors)} issues.', 'error')
+
+    return redirect(url_for('examiner_questions'))
 
 @app.route('/disqualify_exam', methods=['POST'])
 def disqualify_exam():

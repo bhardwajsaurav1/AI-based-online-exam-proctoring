@@ -1,0 +1,421 @@
+{% extends "base.html" %}
+{% block title %}Examiner Question Hub & Compatibility Suite - AI Proctor{% endblock %}
+
+{% block extra_css %}
+<style>
+.examiner-container {
+    max-width: 1100px;
+    margin: 2rem auto;
+    padding: 0 1.5rem;
+}
+
+.examiner-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border-radius: 16px;
+    padding: 2rem 2.5rem;
+    color: #ffffff;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+    margin-bottom: 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.examiner-header h1 {
+    font-size: 1.85rem;
+    font-weight: 800;
+    margin: 0 0 0.5rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.examiner-header p {
+    color: #94a3b8;
+    margin: 0;
+    font-size: 0.98rem;
+    max-width: 650px;
+}
+
+.bank-status-badge {
+    padding: 0.6rem 1.25rem;
+    border-radius: 30px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-active-custom {
+    background: #065f46;
+    color: #34d399;
+    border: 1px solid #059669;
+}
+
+.status-active-ai {
+    background: #1e3a8a;
+    color: #93c5fd;
+    border: 1px solid #2563eb;
+}
+
+.hub-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 900px) {
+    .hub-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.hub-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 1.75rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.hub-card h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 1rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dropzone-box {
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 2.2rem 1.5rem;
+    text-align: center;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.dropzone-box:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.format-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+    margin: 1rem 0;
+}
+
+.format-tag {
+    background: #e2e8f0;
+    color: #334155;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.btn-group {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: 1.25rem;
+}
+
+.preview-table-wrap {
+    margin-top: 1.5rem;
+}
+
+.q-preview-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.q-preview-card:hover {
+    border-color: #cbd5e1;
+}
+
+.opt-preview-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.opt-pill {
+    padding: 0.45rem 0.75rem;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    font-size: 0.88rem;
+}
+
+.opt-pill-correct {
+    background: #ecfdf5;
+    border-color: #10b981;
+    color: #065f46;
+    font-weight: 700;
+}
+
+.compat-alert-box {
+    background: #f0fdf4;
+    border: 1.5px solid #86efac;
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #166534;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="examiner-container">
+    <!-- Header Hero -->
+    <div class="examiner-header">
+        <div>
+            <h1><i class="fa-solid fa-chalkboard-user" style="color: #60a5fa;"></i> Examiner Question Hub</h1>
+            <p>
+                Compatibility engine for custom exam question banks. Ingest pre-existing questions in
+                <b>PDF, DOCX, CSV, JSON, or TXT</b> and proctor live exams with multi-modal AI surveillance.
+            </p>
+        </div>
+        <div>
+            {% if custom_bank.get('is_active') %}
+                <span class="bank-status-badge status-active-custom">
+                    <i class="fa-solid fa-circle-check"></i> Custom Bank Active ({{ custom_bank.get('total_mcqs', 0) }} MCQs, {{ custom_bank.get('total_subjective', 0) }} Subj.)
+                </span>
+            {% else %}
+                <span class="bank-status-badge status-active-ai">
+                    <i class="fa-solid fa-brain"></i> Built-in AI / Curated Bank Active
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Hub Grid: Upload & Controls -->
+    <div class="hub-grid">
+        <!-- Card 1: Question Bank Upload -->
+        <div class="hub-card">
+            <h2><i class="fa-solid fa-file-arrow-up" style="color: #2563eb;"></i> Upload Question Bank</h2>
+            <p style="color: #64748b; font-size: 0.92rem; margin-top: -0.5rem;">
+                Select or drag a question file in any standard format. The engine automatically normalizes MCQs, answer keys, and subjective rubrics.
+            </p>
+
+            <form action="/examiner/upload_questions" method="POST" enctype="multipart/form-data">
+                <div class="dropzone-box" onclick="document.getElementById('question_file').click()">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.2rem; color: #3b82f6; margin-bottom: 0.5rem;"></i>
+                    <h3 style="font-size: 1.05rem; margin: 0; color: #1e293b;">Click to Browse or Drag File Here</h3>
+                    <p style="color: #64748b; font-size: 0.85rem; margin: 0.25rem 0 0.75rem;">Supported file formats:</p>
+                    <div class="format-tags">
+                        <span class="format-tag"><i class="fa-solid fa-file-csv"></i> CSV</span>
+                        <span class="format-tag"><i class="fa-solid fa-file-code"></i> JSON</span>
+                        <span class="format-tag"><i class="fa-solid fa-file-word"></i> DOCX</span>
+                        <span class="format-tag"><i class="fa-solid fa-file-pdf"></i> PDF</span>
+                        <span class="format-tag"><i class="fa-solid fa-file-lines"></i> TXT</span>
+                    </div>
+                    <span id="selected-file-name" style="font-weight: 700; color: #2563eb; font-size: 0.9rem;"></span>
+                    <input type="file" name="question_file" id="question_file" style="display: none;" accept=".csv,.json,.txt,.docx,.pdf" onchange="fileSelected(this)" required>
+                </div>
+
+                <div class="btn-group">
+                    <button type="submit" class="btn-primary" style="padding: 0.75rem 1.5rem; font-weight: 700;">
+                        <i class="fa-solid fa-upload"></i> Parse & Ingest Question Set
+                    </button>
+                    <button type="button" class="btn-secondary" onclick="loadSamplePreset('json')" style="padding: 0.75rem 1rem;">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Load Demo Custom Set
+                    </button>
+                </div>
+            </form>
+
+            <script>
+            function fileSelected(input) {
+                if (input.files && input.files[0]) {
+                    document.getElementById('selected-file-name').innerHTML = `<i class="fa-solid fa-check"></i> Selected: <b>${input.files[0].name}</b> (${(input.files[0].size/1024).toFixed(1)} KB)`;
+                }
+            }
+            function loadSamplePreset(fmt) {
+                window.location.href = `/examiner/load_sample_preset?format=${fmt}`;
+            }
+            </script>
+        </div>
+
+        <!-- Card 2: Question Bank Manager & Download Templates -->
+        <div class="hub-card">
+            <h2><i class="fa-solid fa-sliders" style="color: #059669;"></i> Engine Dispatcher Controls</h2>
+            <p style="color: #64748b; font-size: 0.92rem; margin-top: -0.5rem;">
+                Control which question source the live Proctoring Engine delivers to students.
+            </p>
+
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.2rem; margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span style="font-weight: 700; color: #1e293b;">Active Question Bank Source:</span>
+                    <span style="font-size: 0.85rem; color: #64748b;">Source File: {{ custom_bank.get('source_filename', 'None (Using AI Bank)') }}</span>
+                </div>
+                
+                <form action="/examiner/toggle_custom_bank" method="POST" style="margin-top: 1rem; display: flex; gap: 0.75rem;">
+                    {% if custom_bank.get('is_active') %}
+                    <button type="submit" name="action" value="deactivate" class="btn-secondary" style="flex: 1; padding: 0.65rem;">
+                        <i class="fa-solid fa-robot"></i> Switch to Built-in AI Bank
+                    </button>
+                    {% else %}
+                    <button type="submit" name="action" value="activate" class="btn-primary" style="flex: 1; padding: 0.65rem;" {% if not custom_bank.get('mcq_questions') %}disabled title="Upload a question bank first"{% endif %}>
+                        <i class="fa-solid fa-toggle-on"></i> Activate Custom Bank for Exams
+                    </button>
+                    {% endif %}
+                </form>
+            </div>
+
+            <h3 style="font-size: 1rem; font-weight: 700; color: #0f172a; margin: 1rem 0 0.5rem 0;">
+                <i class="fa-solid fa-download" style="color: #3b82f6;"></i> Download Starter Templates
+            </h3>
+            <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 0.75rem;">
+                Download pre-formatted sample templates to test examiner compatibility:
+            </p>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="/examiner/download_template/csv" class="btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
+                    <i class="fa-solid fa-file-csv"></i> Sample CSV
+                </a>
+                <a href="/examiner/download_template/json" class="btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
+                    <i class="fa-solid fa-file-code"></i> Sample JSON
+                </a>
+                <a href="/examiner/download_template/txt" class="btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
+                    <i class="fa-solid fa-file-lines"></i> Sample TXT
+                </a>
+                <a href="/examiner/download_template/docx" class="btn-secondary" style="font-size: 0.85rem; padding: 0.45rem 0.85rem;">
+                    <i class="fa-solid fa-file-word"></i> Sample DOCX
+                </a>
+            </div>
+
+            <div style="margin-top: 1.25rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+                <form action="/examiner/clear_custom_bank" method="POST" onsubmit="return confirm('Clear custom question bank and reset to default?');">
+                    <button type="submit" class="btn-outline" style="color: #ef4444; border-color: #fca5a5; font-size: 0.85rem; padding: 0.5rem 1rem;">
+                        <i class="fa-solid fa-trash-can"></i> Clear & Reset Custom Bank
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compatibility Diagnostics Card -->
+    <div class="hub-card" style="margin-bottom: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h2><i class="fa-solid fa-vial-circle-check" style="color: #10b981;"></i> Proctoring Compatibility Assessment</h2>
+                <p style="color: #64748b; font-size: 0.92rem; margin: 0;">
+                    Verifies question formatting, answer-key parity, telemetry bindings, and AI grading readiness.
+                </p>
+            </div>
+            <div>
+                <a href="/examiner/run_compatibility_test" class="btn-primary" style="padding: 0.65rem 1.25rem;">
+                    <i class="fa-solid fa-bolt"></i> Run Compatibility Audit
+                </a>
+            </div>
+        </div>
+
+        {% if compat_result %}
+        <div class="compat-alert-box" style="margin-top: 1.25rem;">
+            <i class="fa-solid fa-shield-check" style="font-size: 1.5rem;"></i>
+            <div>
+                <b>{{ compat_result.title }}</b>
+                <div>{{ compat_result.details }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Active Question Bank Preview Section -->
+    <div class="hub-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;">
+            <h2>
+                <i class="fa-solid fa-eye" style="color: #3b82f6;"></i> Current Active Question Bank Preview
+                <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">
+                    ({{ custom_bank.get('total_mcqs', 0) }} Multiple Choice, {{ custom_bank.get('total_subjective', 0) }} Subjective)
+                </span>
+            </h2>
+            <a href="/precheck" class="btn-primary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem;">
+                <i class="fa-solid fa-play"></i> Test In Live Exam Session
+            </a>
+        </div>
+
+        <!-- Section A: MCQs -->
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #1e293b; margin: 1.25rem 0 0.75rem 0;">
+            <i class="fa-solid fa-list-check"></i> Section A: Multiple-Choice Questions
+        </h3>
+
+        {% if custom_bank.get('mcq_questions') and custom_bank.get('mcq_questions')|length > 0 %}
+            {% for q in custom_bank.get('mcq_questions') %}
+            <div class="q-preview-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span style="background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">
+                        <i class="fa-solid fa-tag"></i> {{ q.category }}
+                    </span>
+                    <span style="background: #ecfdf5; color: #065f46; border: 1px solid #10b981; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">
+                        <i class="fa-solid fa-check"></i> Key: {{ q.correct }}
+                    </span>
+                </div>
+                <div style="font-weight: 700; color: #0f172a; font-size: 0.98rem; margin-bottom: 0.5rem;">
+                    Q{{ loop.index }}. {{ q.question }}
+                </div>
+                <div class="opt-preview-grid">
+                    {% for opt in q.options %}
+                    <div class="opt-pill {% if opt.key == q.correct %}opt-pill-correct{% endif %}">
+                        <b>{{ opt.key }})</b> {{ opt.text }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #94a3b8; font-style: italic; padding: 1rem 0;">
+                No custom MCQs currently loaded. Upload a file above or click "Load Demo Custom Set".
+            </p>
+        {% endif %}
+
+        <!-- Section B: Subjective Questions -->
+        <h3 style="font-size: 1.05rem; font-weight: 700; color: #1e293b; margin: 2rem 0 0.75rem 0;">
+            <i class="fa-solid fa-pen-nib"></i> Section B: Subjective / Writing Questions
+        </h3>
+
+        {% if custom_bank.get('subjective_questions') and custom_bank.get('subjective_questions')|length > 0 %}
+            {% for sq in custom_bank.get('subjective_questions') %}
+            <div class="q-preview-card" style="border-left: 4px solid #2563eb;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span style="background: #f1f5f9; color: #334155; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">
+                        <i class="fa-solid fa-brain"></i> {{ sq.category }}
+                    </span>
+                    <span style="background: #fef3c7; color: #92400e; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700;">
+                        <i class="fa-solid fa-award"></i> {{ sq.max_marks|int }} Marks
+                    </span>
+                </div>
+                <div style="font-weight: 700; color: #0f172a; font-size: 0.98rem; margin-bottom: 0.5rem;">
+                    Q{{ loop.index }}. {{ sq.question }}
+                </div>
+                <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 0.65rem 0.85rem; font-size: 0.85rem; color: #475569;">
+                    <b>Evaluation Rubric:</b> {{ sq.rubric }}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: #94a3b8; font-style: italic; padding: 1rem 0;">
+                No custom subjective questions loaded.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -10,8 +10,15 @@
     <div id="exam-panel" class="exam-panel">
         <div class="exam-header-bar">
             <div>
-                <h2><i class="fa-solid fa-graduation-cap"></i> Midterm Assessment: Computer Systems</h2>
-                <p class="exam-meta"><i class="fa-solid fa-user"></i> Candidate: <b>{{ session.get('user', {}).get('username', 'Student') }}</b> | Total Questions: 4</p>
+                <h2><i class="fa-solid fa-graduation-cap"></i> {{ exam_title or "Midterm Assessment: Computer Systems"
+                    }}</h2>
+                <p class="exam-meta">
+                    <i class="fa-solid fa-user"></i> Candidate: <b>{{ session.get('user', {}).get('username', 'Student')
+                        }}</b>
+                    | Total Questions: <b>{{ (questions|length) + (subjective_questions|length) }}</b>
+                    | Total Marks: <b>{{ (questions|length) + (total_sub_marks|int if total_sub_marks else
+                        (subjective_questions|length * 5)) }}</b>
+                </p>
             </div>
             <div class="header-status-group">
                 <div class="warn-meter-box">
@@ -28,76 +35,77 @@
         <form id="exam-form" action="/submit_exam" method="POST" class="questions-container">
             <!-- SECTION A: Multiple Choice Questions -->
             <div class="exam-section-divider">
-                <div class="section-title-badge"><i class="fa-solid fa-list-check"></i> Section A: Multiple-Choice Questions (3 Marks)</div>
+                <div class="section-title-badge"><i class="fa-solid fa-list-check"></i> Section A: Multiple-Choice
+                    Questions ({{ questions|length }} Marks)</div>
                 <p class="section-instruction">Select the single best answer for each question.</p>
             </div>
 
             {% if questions and questions|length > 0 %}
-                {% for q in questions %}
-                <div class="question-card">
-                    <div class="q-header">
-                        <span class="q-category-tag"><i class="fa-solid fa-tag"></i> {{ q.category }}</span>
-                        <span class="q-marks-tag"><i class="fa-solid fa-star"></i> 1 Mark</span>
-                    </div>
-                    <div class="q-title"><b>Q{{ loop.index }}.</b> {{ q.question }}</div>
-                    <div class="q-options">
-                        {% for opt in q.options %}
-                        <label class="q-option">
-                            <input type="radio" name="{{ q.id }}" value="{{ opt.key }}" required>
-                            <span><b>{{ opt.key }})</b> {{ opt.text }}</span>
-                        </label>
-                        {% endfor %}
-                    </div>
+            {% for q in questions %}
+            <div class="question-card">
+                <div class="q-header">
+                    <span class="q-category-tag"><i class="fa-solid fa-tag"></i> {{ q.category }}</span>
+                    <span class="q-marks-tag"><i class="fa-solid fa-star"></i> 1 Mark</span>
                 </div>
-                {% endfor %}
+                <div class="q-title"><b>Q{{ loop.index }}.</b> {{ q.question }}</div>
+                <div class="q-options">
+                    {% for opt in q.options %}
+                    <label class="q-option">
+                        <input type="radio" name="{{ q.id }}" value="{{ opt.key }}" required>
+                        <span><b>{{ opt.key }})</b> {{ opt.text }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
             {% endif %}
 
             <!-- SECTION B: Conceptual Writing & Descriptive Analysis -->
             {% if subjective_questions and subjective_questions|length > 0 %}
             <div class="exam-section-divider" style="margin-top: 2rem;">
-                <div class="section-title-badge badge-ai-section"><i class="fa-solid fa-pen-nib"></i> Section B: Technical Writing & Analysis (5 Marks)</div>
-                <p class="section-instruction">Provide a clear, in-depth explanation. Answer will be evaluated for technical correctness and conceptual depth.</p>
+                <div class="section-title-badge badge-ai-section"><i class="fa-solid fa-pen-nib"></i> Section B:
+                    Technical Writing & Analysis ({{ total_sub_marks|int if total_sub_marks else
+                    (subjective_questions|length * 5) }} Marks)</div>
+                <p class="section-instruction">Provide a clear, in-depth explanation. Answer will be evaluated for
+                    technical correctness and conceptual depth.</p>
             </div>
 
-                {% for sq in subjective_questions %}
-                <div class="question-card question-card-subjective">
-                    <div class="q-header">
-                        <span class="q-category-tag"><i class="fa-solid fa-brain"></i> {{ sq.category }}</span>
-                        <span class="q-marks-tag q-marks-high"><i class="fa-solid fa-award"></i> {{ sq.max_marks|int }} Marks</span>
-                    </div>
-                    <div class="q-title"><b>Q{{ questions|length + loop.index }}.</b> {{ sq.question }}</div>
-                    <div class="subjective-input-wrap">
-                        <textarea 
-                            name="{{ sq.id }}" 
-                            id="textarea-{{ sq.id }}" 
-                            class="subjective-textarea" 
-                            rows="6" 
-                            placeholder="Write your detailed explanation here..."
-                            required
-                            oninput="updateWordCount('{{ sq.id }}')"
-                        ></textarea>
-                        <div class="textarea-footer">
-                            <span class="word-counter" id="counter-{{ sq.id }}"><i class="fa-solid fa-font"></i> 0 words written</span>
-                            <span class="ai-eval-note"><i class="fa-solid fa-robot"></i> AI Evaluated</span>
-                        </div>
+            {% for sq in subjective_questions %}
+            <div class="question-card question-card-subjective">
+                <div class="q-header">
+                    <span class="q-category-tag"><i class="fa-solid fa-brain"></i> {{ sq.category }}</span>
+                    <span class="q-marks-tag q-marks-high"><i class="fa-solid fa-award"></i> {{ sq.max_marks|int }}
+                        Marks</span>
+                </div>
+                <div class="q-title"><b>Q{{ questions|length + loop.index }}.</b> {{ sq.question }}</div>
+                <div class="subjective-input-wrap">
+                    <textarea name="{{ sq.id }}" id="textarea-{{ sq.id }}" class="subjective-textarea" rows="6"
+                        placeholder="Write your detailed explanation here..." required
+                        oninput="updateWordCount('{{ sq.id }}')"></textarea>
+                    <div class="textarea-footer">
+                        <span class="word-counter" id="counter-{{ sq.id }}"><i class="fa-solid fa-font"></i> 0 words
+                            written</span>
+                        <span class="ai-eval-note"><i class="fa-solid fa-robot"></i> AI Evaluated</span>
                     </div>
                 </div>
-                {% endfor %}
+            </div>
+            {% endfor %}
             {% endif %}
 
             <div class="exam-submit-bar">
-                <button type="submit" class="btn-large btn-success"><i class="fa-solid fa-cloud-arrow-up"></i> Submit Final Assessment</button>
+                <button type="submit" class="btn-large btn-success"><i class="fa-solid fa-cloud-arrow-up"></i> Submit
+                    Final Assessment</button>
             </div>
         </form>
 
         <script>
-        function updateWordCount(id) {
-            const el = document.getElementById('textarea-' + id);
-            const counter = document.getElementById('counter-' + id);
-            if (!el || !counter) return;
-            const words = el.value.trim().split(/\s+/).filter(w => w.length > 0);
-            counter.innerHTML = `<i class="fa-solid fa-font"></i> ${words.length} word${words.length === 1 ? '' : 's'} written`;
-        }
+            function updateWordCount(id) {
+                const el = document.getElementById('textarea-' + id);
+                const counter = document.getElementById('counter-' + id);
+                if (!el || !counter) return;
+                const words = el.value.trim().split(/\s+/).filter(w => w.length > 0);
+                counter.innerHTML = `<i class="fa-solid fa-font"></i> ${words.length} word${words.length === 1 ? '' : 's'} written`;
+            }
         </script>
     </div>
 
@@ -106,13 +114,14 @@
         <div class="video-container">
             <div class="video-header">
                 <span class="live-tag"><i class="fa-solid fa-circle"></i> AI PROCTOR LIVE</span>
-                <span id="ai-model-badge" class="face-track-badge"><i class="fa-solid fa-brain"></i> Neural Vision</span>
+                <span id="ai-model-badge" class="face-track-badge"><i class="fa-solid fa-brain"></i> Neural
+                    Vision</span>
             </div>
-            
+
             <!-- Browser Client Camera Video with Canvas Overlay -->
             <video id="client-video" autoplay playsinline muted class="camera-feed"></video>
             <canvas id="client-canvas" class="hud-canvas"></canvas>
-            
+
             <div id="violation-banner" class="violation-overlay hidden">
                 <i class="fa-solid fa-triangle-exclamation"></i>
                 <span id="violation-text">Suspicious Movement Detected!</span>
@@ -150,8 +159,11 @@
                 <span><i class="fa-solid fa-microphone-lines"></i> Acoustic Noise / Mic:</span>
                 <b id="tele-audio" class="badge-status badge-ok">Active &amp; Quiet (0%)</b>
             </div>
-            <div class="audio-meter-bar-container" style="width: 100%; height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: -4px; margin-bottom: 8px; overflow: hidden;">
-                <div id="audio-meter-bar" style="width: 0%; height: 100%; background: #10b981; transition: width 0.08s ease, background-color 0.2s;"></div>
+            <div class="audio-meter-bar-container"
+                style="width: 100%; height: 4px; background: #e2e8f0; border-radius: 2px; margin-top: -4px; margin-bottom: 8px; overflow: hidden;">
+                <div id="audio-meter-bar"
+                    style="width: 0%; height: 100%; background: #10b981; transition: width 0.08s ease, background-color 0.2s;">
+                </div>
             </div>
 
             <div class="warning-counter-box">
@@ -176,8 +188,10 @@
             <span>Warning Level:</span>
             <b id="modal-warn-count">1 / 5</b>
         </div>
-        <p class="modal-caution"><i class="fa-solid fa-circle-exclamation"></i> Accumulating 5 warnings will immediately terminate and disqualify your exam.</p>
-        <button id="modal-acknowledge-btn" class="btn-large btn-danger"><i class="fa-solid fa-arrow-left"></i> Return to Examination</button>
+        <p class="modal-caution"><i class="fa-solid fa-circle-exclamation"></i> Accumulating 5 warnings will immediately
+            terminate and disqualify your exam.</p>
+        <button id="modal-acknowledge-btn" class="btn-large btn-danger"><i class="fa-solid fa-arrow-left"></i> Return to
+            Examination</button>
     </div>
 </div>
 
@@ -188,7 +202,7 @@
         <h1 class="text-danger">EXAMINATION TERMINATED</h1>
         <p class="disqualified-lead">Candidate Disqualified for Policy Violations</p>
         <p class="disqualified-desc">
-            You have exceeded the maximum allowable proctoring violation warnings (5/5). 
+            You have exceeded the maximum allowable proctoring violation warnings (5/5).
             Your exam session has been locked and permanently terminated.
         </p>
         <div class="disqualification-reasons" id="disqualify-reasons-list">
@@ -196,7 +210,8 @@
             <div><i class="fa-solid fa-xmark"></i> Face Left Camera Window / Absence from Screen</div>
             <div><i class="fa-solid fa-xmark"></i> Multiple People / Suspicious Activity in Camera</div>
         </div>
-        <p class="redirecting-notice"><i class="fa-solid fa-spinner fa-spin"></i> Submitting forensic activity record and redirecting...</p>
+        <p class="redirecting-notice"><i class="fa-solid fa-spinner fa-spin"></i> Submitting forensic activity record
+            and redirecting...</p>
     </div>
 </div>
 {% endblock %}

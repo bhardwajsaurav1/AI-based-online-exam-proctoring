@@ -88,12 +88,21 @@
             <div class="violation-timeline">
                 {% if violations and violations|length > 0 %}
                     {% for v in violations %}
-                    <div class="violation-item">
-                        <div class="violation-badge">
+                    <div class="violation-item" {% if v.warning_num == 'FATAL' %}style="border-left: 4px solid #ef4444; background: #fef2f2;"{% endif %}>
+                        <div class="violation-badge" {% if v.warning_num == 'FATAL' %}style="background: #ef4444; color: #ffffff;"{% endif %}>
+                            {% if v.warning_num == 'FATAL' %}
+                            <i class="fa-solid fa-ban"></i> FATAL BAN
+                            {% else %}
                             <i class="fa-solid fa-triangle-exclamation"></i> Warning {{ v.warning_num or loop.index }}
+                            {% endif %}
                         </div>
                         <div class="violation-content">
-                            <span class="violation-name">{{ v.type }}</span>
+                            <span class="violation-name" {% if v.warning_num == 'FATAL' %}style="color: #991b1b; font-weight: 800;"{% endif %}>{{ v.type }}</span>
+                            {% if v.details %}
+                            <div style="font-size: 0.85rem; color: #64748b; margin-top: 2px;">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> {{ v.details }}
+                            </div>
+                            {% endif %}
                             <span class="violation-time"><i class="fa-solid fa-clock"></i> {{ v.time }}</span>
                         </div>
                     </div>
