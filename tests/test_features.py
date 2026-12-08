@@ -1,3 +1,15 @@
+import os
+import sys
+
+# Automatically ensure project root is in sys.path and is current working directory
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+try:
+    os.chdir(PROJECT_ROOT)
+except Exception:
+    pass
+
 """
 Comprehensive Automated Verification Suite for:
 1. Active Window Monitor & Zero-Tolerance AI Cheating Ban Orchestrator

@@ -3,7 +3,13 @@ AI-Based Online Exam Proctoring System - Main Flask Application Server.
 Author: Sole Contributor / Creator
 """
 
-import cv2
+try:
+    import cv2
+    HAS_CV2 = True
+except Exception as e:
+    cv2 = None
+    HAS_CV2 = False
+    print(f"[Warning] OpenCV unavailable: {e}")
 import time
 import os
 import json

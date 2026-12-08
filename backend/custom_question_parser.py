@@ -9,11 +9,14 @@ import re
 import csv
 import json
 import io
+import tempfile
 from typing import Tuple, List, Dict, Any
 
-# Standard Question Bank Persistence Path
+# Standard Question Bank Persistence Path with /tmp serverless fallback
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ACTIVE_BANK_FILE = os.path.join(BASE_DIR, "backend", "active_custom_bank.json")
+TEMP_BANK_FILE = os.path.join(tempfile.gettempdir(), "active_custom_bank.json")
+_MEMORY_BANK = None
 
 
 def clean_text(s: Any) -> str:
@@ -343,7 +346,8 @@ def parse_uploaded_file(filename: str, content_bytes: bytes) -> Tuple[List[Dict]
 # ---------------- Bank Persistence & Activation ----------------
 
 def save_custom_bank(mcqs: List[Dict], subjectives: List[Dict], filename: str = "custom_upload") -> bool:
-    """Saves the examiner questions to active_custom_bank.json and activates it."""
+    """Saves the examiner questions to active_custom_bank.json (with /tmp & memory fallback)."""
+    global _MEMORY_BANK
     payload = {
         "is_active": True,
         "source_filename": filename,
@@ -352,51 +356,67 @@ def save_custom_bank(mcqs: List[Dict], subjectives: List[Dict], filename: str = 
         "mcq_questions": mcqs,
         "subjective_questions": subjectives
     }
-    try:
-        with open(ACTIVE_BANK_FILE, "w", encoding="utf-8") as f:
-            json.dump(payload, f, indent=2)
-        return True
-    except Exception as e:
-        print(f"[Error] Failed saving custom bank: {e}")
-        return False
+    _MEMORY_BANK = payload
+    # Attempt local file write, fallback to /tmp
+    for path in [ACTIVE_BANK_FILE, TEMP_BANK_FILE]:
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            return True
+        except Exception:
+            continue
+    return True
 
 
 def load_custom_bank() -> Dict[str, Any]:
-    """Loads current custom bank state from disk."""
-    if not os.path.exists(ACTIVE_BANK_FILE):
-        return {
-            "is_active": False,
-            "source_filename": None,
-            "total_mcqs": 0,
-            "total_subjective": 0,
-            "mcq_questions": [],
-            "subjective_questions": []
-        }
-    try:
-        with open(ACTIVE_BANK_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception:
-        return {"is_active": False, "total_mcqs": 0, "total_subjective": 0, "mcq_questions": [], "subjective_questions": []}
+    """Loads current custom bank state from memory, /tmp, or disk."""
+    global _MEMORY_BANK
+    if _MEMORY_BANK is not None:
+        return _MEMORY_BANK
+
+    for path in [TEMP_BANK_FILE, ACTIVE_BANK_FILE]:
+        if os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    _MEMORY_BANK = json.load(f)
+                    return _MEMORY_BANK
+            except Exception:
+                continue
+
+    return {
+        "is_active": False,
+        "source_filename": None,
+        "total_mcqs": 0,
+        "total_subjective": 0,
+        "mcq_questions": [],
+        "subjective_questions": []
+    }
 
 
 def toggle_custom_bank_active(active: bool) -> bool:
     """Toggles active state of the custom question bank."""
+    global _MEMORY_BANK
     bank = load_custom_bank()
     bank["is_active"] = active
-    try:
-        with open(ACTIVE_BANK_FILE, "w", encoding="utf-8") as f:
-            json.dump(bank, f, indent=2)
-        return True
-    except Exception:
-        return False
+    _MEMORY_BANK = bank
+    for path in [ACTIVE_BANK_FILE, TEMP_BANK_FILE]:
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(bank, f, indent=2)
+            return True
+        except Exception:
+            continue
+    return True
 
 
 def clear_custom_bank() -> bool:
     """Clears uploaded custom questions and reverts to default."""
-    if os.path.exists(ACTIVE_BANK_FILE):
-        try:
-            os.remove(ACTIVE_BANK_FILE)
-            return True
-        except Exception:
-            return False
+    global _MEMORY_BANK
+    _MEMORY_BANK = None
+    for path in [ACTIVE_BANK_FILE, TEMP_BANK_FILE]:
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except Exception:
+                pass
     return True

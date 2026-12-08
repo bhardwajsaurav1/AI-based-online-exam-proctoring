@@ -11,3 +11,7 @@ models/*.weights
 tests/
 scratch/
 .pytest_cache/
+minor_project_report/
+charts/
+*.docx
+scripts/
